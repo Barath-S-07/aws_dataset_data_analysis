@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amazon AI-Powered Business Intelligence Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --border: #e5e7f0;
+      --navy: #0f172a;
+      --text: #1e293b;
+      --muted: #64748b;
+      --purple: #7c3aed;
+      --purple-light: #9b7bf7;
+      --purple-soft: #f3e8ff;
+      --green: #16a34a;
+      --green-soft: #dcfce7;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 248px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+    .brand {
+      font-size: 15px; font-weight: 800; letter-spacing: 0.06em; color: var(--navy);
+      padding: 4px 10px; display: flex; align-items: center; gap: 8px;
+    }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--purple); }
+    .nav-group { display: flex; flex-direction: column; gap: 3px; }
+    .nav-btn {
+      display: flex; align-items: center; gap: 9px; padding: 9px 11px; border-radius: 8px;
+      border: none; background: transparent; color: var(--muted); font-size: 13px;
+      font-weight: 600; cursor: pointer; text-align: left; transition: all 0.15s ease;
+    }
+    .nav-btn:hover { background: #f8f9fd; color: var(--navy); }
+    .nav-btn.active { background: var(--purple-soft); color: var(--purple); }
+
+    .divider { height: 1px; background: var(--border); margin: 2px 0; }
+    .filter-section { display: flex; flex-direction: column; gap: 10px; padding: 0 6px; }
+    .filter-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .filter-control { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text); }
+    .filter-control select, .filter-control input[type="text"] {
+      padding: 7px 9px; border-radius: 7px; border: 1px solid var(--border);
+      font-size: 12.5px; background: #fafbfe; color: var(--text);
+    }
+    .filter-control input[type="range"] { accent-color: var(--purple); cursor: pointer; }
+    .btn {
+      padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: #fafbfe; color: var(--text); font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn:hover { background: var(--purple-soft); border-color: var(--purple-light); color: var(--purple); }
+    .btn-primary { background: var(--purple); color: #fff; border-color: var(--purple); }
+    .btn-primary:hover { background: #6d28d9; color: #fff; }
+
+    /* Main */
+    .main {
+      flex: 1; padding: 20px 24px 36px; overflow-x: hidden;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
+    .header h1 { font-size: 22px; font-weight: 800; color: var(--navy); }
+    .header p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .pill {
+      display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      background: var(--purple-soft); color: var(--purple);
+    }
+    .pill-high { background: var(--red-soft); color: var(--red); }
+    .pill-med { background: var(--amber-soft); color: var(--amber); }
+    .pill-opp { background: var(--green-soft); color: var(--green); }
+    .pill-neu { background: #e2e8f0; color: #334155; }
+
+    /* KPI Grid */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(180px, 1fr)); gap: 12px; }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 16px; box-shadow: var(--shadow); position: relative; overflow: hidden;
+    }
+    .kpi-card.accent::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3.5px; background: var(--purple); }
+    .kpi-title { font-size: 11.5px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+    .kpi-value { font-size: 22px; font-weight: 800; color: var(--navy); margin: 4px 0 2px; }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); }
+
+    /* Layouts */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card-title { font-size: 14.5px; font-weight: 700; color: var(--navy); }
+    .card-sub { font-size: 11.5px; color: var(--muted); }
+
+    .notice {
+      background: #f8fafc; border-left: 3.5px solid var(--purple); padding: 10px 14px;
+      border-radius: 8px; font-size: 12.5px; color: var(--text); line-height: 1.45;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; max-height: 340px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th {
+      text-align: left; font-size: 11.5px; color: var(--muted); font-weight: 700;
+      padding: 8px 6px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface);
+      cursor: pointer; user-select: none;
+    }
+    td { padding: 8px 6px; border-bottom: 1px solid #f1f3f9; vertical-align: middle; }
+    tr.clickable:hover td { background: #f8f7ff; cursor: pointer; }
+    .prod-name { max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: middle; }
+    .thumb { width: 28px; height: 28px; object-fit: contain; border-radius: 5px; border: 1px solid var(--border); background: #fff; vertical-align: middle; margin-right: 6px; }
+    .rating-good { color: var(--green); font-weight: 700; }
+    .rating-mid { color: var(--amber); font-weight: 700; }
+    .rating-low { color: var(--red); font-weight: 700; }
+
+    /* Recommendation Cards */
+    .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+    .rec-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 15px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px;
+      transition: transform 0.12s ease;
+    }
+    .rec-card:hover { transform: translateY(-2px); border-color: var(--purple-light); }
+    .rec-quote {
+      background: #f8fafc; border-radius: 8px; padding: 8px 10px; font-size: 11.5px;
+      color: var(--muted); font-style: italic; line-height: 1.4;
+    }
+
+    /* Keywords */
+    .kw-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .kw-tag {
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: #f1f5f9; color: var(--navy);
+    }
+
+    /* Pagination */
+    .pager { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); padding-top: 6px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px;
+    }
+    .modal {
+      background: var(--surface); border-radius: 14px; max-width: 720px; width: 100%;
+      max-height: 88vh; overflow-y: auto; padding: 22px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 1150px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: static; }
+    }
+    @media print {
+      .sidebar, .no-print { display: none !important; }
+      .main { padding: 0; }
+      .tab-panel.hidden { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar no-print">
+    <div class="brand"><span class="brand-dot"></span> AMAZON BI SUITE</div>
+
+    <nav class="nav-group" id="navGroup">
+      <button class="nav-btn active" data-tab="overview">📊 Executive Overview</button>
+      <button class="nav-btn" data-tab="sentiment">💬 Reviews &amp; Sentiment</button>
+      <button class="nav-btn" data-tab="quality_intel">🛡️ Quality Intelligence</button>
+      <button class="nav-btn" data-tab="pricing">₹ Pricing &amp; Discounts</button>
+      <button class="nav-btn" data-tab="categories">🗂️ Category &amp; Market</button>
+      <button class="nav-btn" data-tab="recommendations">🤖 AI Recommendations</button>
+      <button class="nav-btn" data-tab="data_audit">✓ Data Quality Audit</button>
+      <button class="nav-btn" data-tab="reports">📥 Reports &amp; Export</button>
+    </nav>
+
+    <div class="divider"></div>
+
+    <div class="filter-section">
+      <div class="filter-label">Global Filters</div>
+      <div class="filter-control">
+        <label for="catFilter">Main Category</label>
+        <select id="catFilter"><option value="ALL">All Categories</option></select>
+      </div>
+      <div class="filter-control">
+        <label for="ratingFilter">Min Rating: <strong id="ratingFilterVal">2.0</strong></label>
+        <input id="ratingFilter" type="range" min="2.0" max="5.0" step="0.1" value="2.0" />
+      </div>
+      <div class="filter-control">
+        <label for="discountFilter">Min Discount: <strong id="discountFilterVal">0%</strong></label>
+        <input id="discountFilter" type="range" min="0" max="90" step="5" value="0" />
+      </div>
+      <div class="filter-control">
+        <label for="searchFilter">Search Product / ID</label>
+        <input id="searchFilter" type="text" placeholder="e.g. Cable, TV, B08..." />
+      </div>
+      <button class="btn" id="resetBtn">↺ Reset Filters</button>
+    </div>
+
+    <div class="divider"></div>
+    <div style="font-size:11.5px; color:var(--muted); padding:0 6px; line-height:1.5;">
+      <strong>Dataset:</strong> Kaggle Amazon Sales<br />
+      <strong>Currency:</strong> INR (₹)<br />
+      <strong>Cleaned Rows:</strong> <span id="sidebarTotal">1,361</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="header">
+      <div>
+        <h1 id="pageTitle">Executive Business Overview</h1>
+        <p id="pageSubtitle">Portfolio KPIs, category performance, top-rated &amp; attention-required products</p>
+      </div>
+      <span class="pill" id="filteredBadge">Showing 1,361 listings</span>
+    </div>
+
+    <!-- MODULE 1: EXECUTIVE OVERVIEW -->
+    <section id="tab-overview" class="tab-panel" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="kpi-grid" id="execKpiGrid"></div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Products by Category</div></div>
+          <div style="height:220px;"><canvas id="ovCatChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Rating Distribution</div></div>
+          <div style="height:220px;"><canvas id="ovRatingChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Category Avg Rating vs Discount</div></div>
+          <div style="height:220px;"><canvas id="ovPerfChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Product Rankings &amp; Attention Explorer</div>
+            <div class="card-sub">Deduplicated by product_id · Click any row for full product &amp; review details</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <select id="ovListMode" style="padding:6px 10px; border-radius:7px; border:1px solid var(--border); font-size:12.5px;">
+              <option value="most_reviewed">Most Reviewed (Rating Count)</option>
+              <option value="top_rated">Top Rated Products</option>
+              <option value="highest_discount">Highest Discount %</option>
+              <option value="attention">Products Requiring Attention (&lt;3.8★ or Complaints)</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th><th>Category</th><th>Price (₹)</th><th>Discount</th><th>Rating</th><th>Rating Count</th><th>Priority</th>
+              </tr>
+            </thead>
+            <tbody id="ovTableBody"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <span id="ovPageInfo">Page 1</span>
+          <div style="display:flex; gap:6px;">
+            <button class="btn" id="ovPrevBtn">← Prev</button>
+            <button class="btn" id="ovNextBtn">Next →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 2: REVIEWS & SENTIMENT -->
+    <section id="tab-sentiment" class="tab-panel hidden" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="kpi-grid" id="sentKpiGrid"></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Sentiment Distribution (NLP Lexicon)</div></div>
+          <div style="height:240px;"><canvas id="sentDonutChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Category-Wise Positive Sentiment %</div></div>
+          <div style="height:240px;"><canvas id="sentCatChart"></canvas></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Top Positive Review Keywords (TF-IDF)</div></div>
+          <div class="kw-list" id="posKeywords"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Contrastive Negative/Complaint Keywords (TF-IDF)</div></div>
+          <div class="kw-list" id="negKeywords"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Searchable Customer Review Explorer</div>
+            <div class="card-sub">Actual review bundles from dataset · Click row to read full text</div>
+          </div>
+          <input id="revSearchInput" type="text" placeholder="Filter review text (e.g. battery, heating, cable)..." style="padding:6px 10px; border-radius:7px; border:1px solid var(--border); font-size:12.5px; width:270px;" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Product</th><th>Sentiment</th><th>Compound</th><th>Rating</th><th>Actual Review Excerpt</th></tr>
+            </thead>
+            <tbody id="revTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 3: PRODUCT QUALITY INTELLIGENCE -->
+    <section id="tab-quality_intel" class="tab-panel hidden" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="notice">
+        <strong>Analytical Note:</strong> Customer complaint themes are NLP-detected signals from review text that warrant seller investigation — they are <strong>not</strong> verified manufacturing defects.
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Complaint Theme Frequency</div></div>
+          <div style="height:250px;"><canvas id="complaintThemeChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Investigation Priority Breakdown</div></div>
+          <div style="height:250px;"><canvas id="priorityChart"></canvas></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Products Flagged for Quality Investigation</div>
+          <div class="card-sub">Sorted by investigation priority &amp; complaint theme count</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Product</th><th>Category</th><th>Rating</th><th>Priority</th><th>Detected Complaint Themes</th><th>Suggested Seller Action</th></tr>
+            </thead>
+            <tbody id="qualityIntelBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 4: PRICING & DISCOUNTS -->
+    <section id="tab-pricing" class="tab-panel hidden" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="notice">
+        <strong>Scope Note:</strong> Actual profit margins and optimal selling prices cannot be computed because product cost (COGS) and transaction volume data are unavailable in the dataset.
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Average vs. Median Discount % by Category</div></div>
+          <div style="height:260px;"><canvas id="pricingCatChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Discount % vs. Product Rating</div></div>
+          <div style="height:260px;"><canvas id="pricingScatterChart"></canvas></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Similar-Product Peer Price Comparison (TF-IDF)</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Product</th><th>Price (₹)</th><th>Peer Median (₹)</th><th>vs. Peers</th><th>Rating</th></tr>
+              </thead>
+              <tbody id="peerPriceBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">IQR Pricing &amp; Engagement Outliers</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Feature</th><th>Q1</th><th>Q3</th><th>Upper Fence</th><th>Outliers</th><th>Classification</th></tr>
+              </thead>
+              <tbody id="outliersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 5: CATEGORY & MARKET ANALYSIS -->
+    <section id="tab-categories" class="tab-panel hidden" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="notice">
+        <strong>Market Interpretation Note:</strong> Product listing counts reflect catalog representation in this scrape, <strong>not</strong> actual Amazon market share or unit sales demand.
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Category Performance Comparison</div></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Main Category</th><th>Listings</th><th>Avg Rating</th><th>Med Rating</th><th>Avg Price (₹)</th><th>Avg Disc %</th><th>Positive %</th><th>Complaint Rate</th></tr>
+            </thead>
+            <tbody id="catSummaryBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title" id="catExplorerTitle">Explore Category Products</div>
+          <select id="catExplorerSelect" style="padding:6px 10px; border-radius:7px; border:1px solid var(--border); font-size:12.5px;"></select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Product</th><th>Sub-Category</th><th>Price (₹)</th><th>Discount</th><th>Rating</th><th>Sentiment</th></tr>
+            </thead>
+            <tbody id="catExplorerBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 6: AI BUSINESS RECOMMENDATION ENGINE -->
+    <section id="tab-recommendations" class="tab-panel hidden" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="notice">
+        <strong>Decision Support Disclaimer:</strong> Recommendations are generated from observed rating, discount, peer-price, and NLP review evidence. They guide prioritization and <strong>do not guarantee increased sales or profit</strong>.
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">AI Business Recommendation Engine</div>
+            <div class="card-sub" id="recCountSub">Showing evidence-backed product actions</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select id="recPriorityFilter" style="padding:6px 10px; border-radius:7px; border:1px solid var(--border); font-size:12.5px;">
+              <option value="ALL">All Priorities</option>
+              <option value="High">High Priority</option>
+              <option value="Medium">Medium Priority</option>
+              <option value="Opportunity">Opportunity</option>
+            </select>
+            <select id="recRuleFilter" style="padding:6px 10px; border-radius:7px; border:1px solid var(--border); font-size:12.5px;">
+              <option value="ALL">All Rules</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="rec-grid" id="recCardsGrid"></div>
+    </section>
+
+    <!-- MODULE 7: DATA QUALITY AUDIT -->
+    <section id="tab-data_audit" class="tab-panel hidden" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Before vs. After Cleaning Summary</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Metric</th><th>Before</th><th>After</th></tr></thead>
+              <tbody id="auditComparisonBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Reproducible Cleaning Actions &amp; Alignment Audit</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Step</th><th>Action Taken</th><th>Rationale</th></tr></thead>
+              <tbody id="auditActionsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Missing Values &amp; Placeholder Audit (Raw Dataset)</div></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Column</th><th>Missing</th><th>Missing %</th><th>Whitespace</th><th>Placeholders</th><th>Dtype</th><th>Handling Method</th></tr></thead>
+            <tbody id="auditMissingBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 8: REPORTS & EXPORT -->
+    <section id="tab-reports" class="tab-panel hidden" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Export Filtered Data &amp; Executive Reports</div>
+            <div class="card-sub">All downloads automatically reflect your currently applied Global Filters</div>
+          </div>
+        </div>
+        <div class="grid-3" style="margin-top:6px;">
+          <button class="btn btn-primary" onclick="downloadExport('/api/export/products.csv')">⬇ Export Filtered Products (CSV)</button>
+          <button class="btn btn-primary" onclick="downloadExport('/api/export/categories.csv')">⬇ Download Category Analysis (CSV)</button>
+          <button class="btn btn-primary" onclick="downloadExport('/api/export/sentiment.csv')">⬇ Download Sentiment Results (CSV)</button>
+          <button class="btn btn-primary" onclick="downloadExport('/api/export/recommendations.csv')">⬇ Export AI Recommendations (CSV)</button>
+          <button class="btn btn-primary" onclick="downloadExport('/api/export/report.md')">⬇ Generate Business Report (.MD)</button>
+          <button class="btn" onclick="window.print()">🖨️ Print / Save Dashboard PDF</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Product Detail Modal -->
+  <div id="productModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="card-header">
+        <div class="card-title" id="modalTitle">Product Details</div>
+        <button class="btn" id="modalCloseBtn">✕ Close</button>
+      </div>
+      <div id="modalBody" style="display:flex; flex-direction:column; gap:10px; font-size:13px;"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
