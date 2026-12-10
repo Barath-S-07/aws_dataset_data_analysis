@@ -23,7 +23,11 @@ from src.business_intelligence import (
     compute_peer_price_benchmarks,
     generate_ai_recommendations,
 )
-from src.data_analysis import detect_outliers_iqr
+from src.data_analysis import (
+    compute_hypothesis_tests,
+    compute_segment_analysis,
+    detect_outliers_iqr,
+)
 from src.data_inspection import build_missing_value_table, load_raw_data
 from src.nlp_intelligence import enrich_with_nlp
 
@@ -78,6 +82,8 @@ def build_app_state() -> dict[str, Any]:
     df_enriched = compute_peer_price_benchmarks(df_nlp)
     recs_df = generate_ai_recommendations(df_enriched)
     outliers_df = detect_outliers_iqr(df_enriched)
+    hypothesis_df = compute_hypothesis_tests(df_enriched)
+    segments = compute_segment_analysis(df_enriched)
 
     cleaning_summary = (
         pd.read_csv(CLEANING_SUMMARY_CSV).to_dict(orient="records")
@@ -119,6 +125,9 @@ def build_app_state() -> dict[str, Any]:
         "recommendations": _df_to_records(recs_df),
         "nlp_summary": nlp_summary,
         "outliers_summary": _df_to_records(outliers_df),
+        "hypothesis_tests": _df_to_records(hypothesis_df),
+        "price_tiers": _df_to_records(segments["price_tiers"]),
+        "discount_bands": _df_to_records(segments["discount_bands"]),
         "cleaning_summary": cleaning_summary,
         "missing_table": missing_table,
         "cleaning_actions": cleaning_actions,

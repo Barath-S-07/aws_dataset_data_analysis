@@ -7,6 +7,10 @@ let STATE = {
   cleaningSummary: [],
   missingTable: [],
   cleaningActions: [],
+  hypothesisTests: [],
+  priceTiers: [],
+  ovSortCol: null,
+  ovSortDir: "desc",
   ovPage: 1,
   pageSize: 12,
 };
@@ -77,6 +81,17 @@ function downloadExport(endpoint) {
     q,
   });
   window.location.href = `${endpoint}?${qs.toString()}`;
+}
+
+function toggleOvSort(col) {
+  if (STATE.ovSortCol === col) {
+    STATE.ovSortDir = STATE.ovSortDir === "desc" ? "asc" : "desc";
+  } else {
+    STATE.ovSortCol = col;
+    STATE.ovSortDir = "desc";
+  }
+  STATE.ovPage = 1;
+  renderExecutiveOverview(getFilteredRecords());
 }
 
 function openProductModal(productId) {
@@ -208,6 +223,11 @@ function renderExecutiveOverview(rows) {
     ranked = ranked
       .filter((r) => (r.rating != null && r.rating < 3.8) || r.has_complaint)
       .sort((a, b) => (b.complaint_count || 0) - (a.complaint_count || 0) || (a.rating || 5) - (b.rating || 5));
+  }
+  if (STATE.ovSortCol) {
+    const col = STATE.ovSortCol;
+    const dir = STATE.ovSortDir === "asc" ? 1 : -1;
+    ranked.sort((a, b) => ((a[col] ?? -1) - (b[col] ?? -1)) * dir);
   }
 
   const totalPages = Math.max(1, Math.ceil(ranked.length / STATE.pageSize));
@@ -400,6 +420,26 @@ function renderPricingTab(rows) {
       <td style="font-size:11.5px;">${escapeHtml(o.classification)}</td>
     </tr>`)
     .join("");
+
+  document.getElementById("priceTiersBody").innerHTML = (STATE.priceTiers || [])
+    .map((t) => `<tr>
+      <td><strong>${escapeHtml(t.price_tier)}</strong></td>
+      <td>${fmtInt(t.product_count)}</td>
+      <td class="${ratingCls(t.avg_rating || 0)}">${t.avg_rating ?? "-"}</td>
+      <td>${t.avg_discount_pct}%</td>
+      <td>${fmtInt(t.median_rating_count)}</td>
+    </tr>`)
+    .join("");
+
+  document.getElementById("hypothesisBody").innerHTML = (STATE.hypothesisTests || [])
+    .map((h) => `<tr>
+      <td><strong>${escapeHtml(h.pair)}</strong><br/><span style="font-size:11px;color:var(--muted);">${escapeHtml(h.hypothesis_context)}</span></td>
+      <td>${fmtInt(h.n)}</td>
+      <td><strong>${h.spearman_rho}</strong></td>
+      <td style="font-family:monospace;font-size:11.5px;">${h.p_value}</td>
+      <td><span class="pill ${h.significant_at_0_05 ? "pill-opp" : "pill-neu"}">${h.significant_at_0_05 ? "Yes (p<0.05)" : "No"}</span></td>
+    </tr>`)
+    .join("");
 }
 
 function renderCategoriesTab(rows) {
@@ -526,6 +566,8 @@ async function init() {
   STATE.cleaningSummary = data.cleaning_summary || [];
   STATE.missingTable = data.missing_table || [];
   STATE.cleaningActions = data.cleaning_actions || [];
+  STATE.hypothesisTests = data.hypothesis_tests || [];
+  STATE.priceTiers = data.price_tiers || [];
 
   const cats = [...new Set(STATE.records.map((r) => r.main_category).filter(Boolean))].sort();
   const catSel = document.getElementById("catFilter");

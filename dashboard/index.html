@@ -286,7 +286,12 @@
           <table>
             <thead>
               <tr>
-                <th>Product</th><th>Category</th><th>Price (₹)</th><th>Discount</th><th>Rating</th><th>Rating Count</th><th>Priority</th>
+                <th>Product</th><th>Category</th>
+                <th onclick="toggleOvSort('discounted_price')">Price (₹) ⇅</th>
+                <th onclick="toggleOvSort('discount_percentage')">Discount ⇅</th>
+                <th onclick="toggleOvSort('rating')">Rating ⇅</th>
+                <th onclick="toggleOvSort('rating_count')">Rating Count ⇅</th>
+                <th>Priority</th>
               </tr>
             </thead>
             <tbody id="ovTableBody"></tbody>
@@ -410,6 +415,26 @@
                 <tr><th>Feature</th><th>Q1</th><th>Q3</th><th>Upper Fence</th><th>Outliers</th><th>Classification</th></tr>
               </thead>
               <tbody id="outliersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Price Tier &amp; Discount Band Segmentation</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Price Tier</th><th>Products</th><th>Avg Rating</th><th>Avg Disc %</th><th>Median Votes</th></tr></thead>
+              <tbody id="priceTiersBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Statistical Hypothesis Tests (Spearman ρ &amp; p-value)</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Relationship</th><th>n</th><th>Spearman ρ</th><th>p-value</th><th>Sig (α=0.05)</th></tr></thead>
+              <tbody id="hypothesisBody"></tbody>
             </table>
           </div>
         </div>

@@ -1,0 +1,8 @@
+metric,before_cleaning,after_cleaning
+Row count,1465,1361
+Unique product_id,1351,1351
+Exact duplicate rows,0,0
+"Duplicate (product_id, review_id) pairs",104,0
+Missing rating (null or malformed),1,1
+Missing rating_count,2,2
+Total null cells across 16 core columns,2,3
